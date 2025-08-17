@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>96 Crore Naam Japa Counter</title>
+  <meta name="description" content="Single-button japa counter toward fixed goal of 96 crore (960,000,000)." />
+  <style>
+    :root{
+      --bg: #f7f8ff;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted:#6b7280;
+      --border:#e5e7eb;
+      --primary:#4f46e5;
+      --primary-weak:#eef2ff;
+      --success:#10b981;
+      --danger:#ef4444;
+      --radius: 16px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0; font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial; color:var(--ink); background:linear-gradient(180deg,#f1f5ff,#fff)}
+    header{position:sticky; top:0; backdrop-filter:blur(6px); background:rgba(255,255,255,0.7); border-bottom:1px solid var(--border)}
+    .wrap{max-width:900px; margin:0 auto; padding:16px}
+    .title{display:flex; align-items:center; gap:12px}
+    .logo{display:grid; place-items:center; width:40px; height:40px; background:var(--primary-weak); color:var(--primary); border-radius:12px; font-weight:800}
+    .muted{color:var(--muted)}
+    .card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:16px; box-shadow:0 4px 16px rgba(15,23,42,0.06)}
+    .grid{display:grid; gap:16px}
+    .grid.two{grid-template-columns:1fr 1fr}
+    .kpi{font-size:28px; font-weight:800}
+    .big{font-size:48px; font-weight:900}
+    .center{text-align:center}
+    .progress{height:14px; width:100%; background:#f3f4f6; border-radius:999px; overflow:hidden; border:1px solid var(--border)}
+    .progress>i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--primary),#22c55e)}
+    button{cursor:pointer; border:1px solid var(--border); background:#fff; padding:12px 18px; border-radius:14px; font:inherit}
+    button.primary{background:var(--primary); color:#fff; border-color:transparent; font-weight:700}
+    button.danger{background:#fee2e2; border-color:#fecaca; color:#b91c1c}
+    button:active{transform:translateY(1px)}
+    footer{padding:24px 16px; color:var(--muted); text-align:center}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap" style="display:flex; justify-content:space-between; align-items:center; gap:16px">
+      <div class="title">
+        <div class="logo">ॐ</div>
+        <div>
+          <div style="font-weight:800; font-size:18px">96 Crore Naam Japa Counter</div>
+          <div class="muted" style="font-size:12px">Fixed goal: <b>96,00,00,000</b> (one button = +1)</div>
+        </div>
+      </div>
+      <div class="muted" style="font-size:12px">Saved locally in your browser</div>
+    </div>
+  </header>
+
+  <main class="wrap grid" style="margin-top:16px">
+    <!-- KPIs -->
+    <section class="card grid two">
+      <div>
+        <div class="muted">Total Done</div>
+        <div id="totalDone" class="big">0</div>
+      </div>
+      <div>
+        <div class="muted">Remaining</div>
+        <div id="remaining" class="big">96,00,00,000</div>
+      </div>
+      <div style="grid-column:1/-1">
+        <div class="progress" aria-label="Progress"><i id="progressBar"></i></div>
+        <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:12px">
+          <div>Goal: <b>96,00,00,000</b></div>
+          <div><b id="pct">0%</b></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Single Add Button -->
+    <section class="card center">
+      <div class="muted">Click to add 1 japa</div>
+      <button id="addOne" class="primary" style="font-size:20px; padding:14px 28px; margin-top:8px">+1</button>
+      <div style="margin-top:10px; font-size:12px" class="muted">Tip: Keep this tab open; it autosaves.</div>
+      <div id="goalMsg" style="margin-top:12px; font-weight:700; display:none">🎉 Goal Completed! Haribol!</div>
+    </section>
+
+    <!-- Controls -->
+    <section class="card" style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between">
+      <div class="muted">ID: <span id="userId">—</span></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap">
+        <button id="undoBtn">Undo last (+1)</button>
+        <button id="resetBtn" class="danger">Reset All</button>
+        <button id="exportBtn">Export Backup</button>
+        <label for="importFile" style="border:1px solid var(--border); border-radius:14px; padding:12px 18px; cursor:pointer; background:#fff">Import Backup</label>
+        <input id="importFile" type="file" accept="application/json" style="display:none"/>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Made with ❤ for satsang. Works offline once loaded.
+  </footer>
+
+  <script>
+    // Fixed constants
+    const GOAL = 96 * 10000000; // 96 crore = 960,000,000
+    const LS_KEY = 'japa_fixed96_v1';
+
+    const el = (id) => document.getElementById(id);
+    const totalDoneEl = el('totalDone');
+    const remainingEl = el('remaining');
+    const progressBar = el('progressBar');
+    const pctEl = el('pct');
+    const goalMsg = el('goalMsg');
+    const userIdEl = el('userId');
+
+    function formatIndian(n){
+      n = Math.trunc(Number(n)||0).toString();
+      let len = n.length;
+      if(len <= 3) return n;
+      let out = n.slice(len - 3);
+      let i = len - 3;
+      while(i > 0){
+        let start = Math.max(0, i - 2);
+        out = n.slice(start, i) + ',' + out;
+        i -= 2;
+      }
+      return out;
+    }
+
+    // State: only store a single total number + a small undo stack count
+    let state = load() || { total: 0, undo: 0, uid: genId() };
+
+    function genId(){ return (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2)); }
+    function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+    function load(){ try { return JSON.parse(localStorage.getItem(LS_KEY)); } catch { return null; } }
+
+    function addOne(){
+      if(state.total >= GOAL) return; // already completed
+      state.total += 1;
+      state.undo += 1; // allow undo of last batch of single clicks
+      save();
+      render();
+    }
+
+    function undo(){
+      if(state.undo > 0){
+        state.total = Math.max(0, state.total - 1);
+        state.undo -= 1;
+        save();
+        render();
+      }
+    }
+
+    function resetAll(){
+      if(!confirm('Reset the counter back to 0?')) return;
+      state.total = 0; state.undo = 0; save(); render();
+    }
+
+    function exportBackup(){
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `japa96-${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(url);
+    }
+
+    async function importBackup(file){
+      if(!file) return; const text = await file.text();
+      try{ const data = JSON.parse(text); if(typeof data.total === 'number'){ state = { total: data.total|0, undo: 0, uid: data.uid || genId() }; save(); render(); } else { alert('Invalid backup'); } }
+      catch{ alert('Invalid JSON'); }
+    }
+
+    function render(){
+      const remaining = Math.max(0, GOAL - state.total);
+      const pct = GOAL ? (state.total / GOAL) : 0;
+      totalDoneEl.textContent = formatIndian(state.total);
+      remainingEl.textContent = formatIndian(remaining);
+      progressBar.style.width = Math.min(100, pct*100) + '%';
+      pctEl.textContent = (pct*100).toFixed(6).replace(/0+$/,'').replace(/\.$/,'') + '%';
+      userIdEl.textContent = state.uid;
+
+      if(remaining === 0){
+        goalMsg.style.display = 'block';
+        el('addOne').disabled = true;
+        el('addOne').textContent = 'Completed';
+      } else {
+        goalMsg.style.display = 'none';
+        el('addOne').disabled = false;
+        el('addOne').textContent = '+1';
+      }
+    }
+
+    // Wire up events
+    el('addOne').addEventListener('click', addOne);
+    el('undoBtn').addEventListener('click', undo);
+    el('resetBtn').addEventListener('click', resetAll);
+    el('exportBtn').addEventListener('click', exportBackup);
+    el('importFile').addEventListener('change', (e)=> importBackup(e.target.files?.[0]));
+
+    render();
+  </script>
+</body>
+</html>
